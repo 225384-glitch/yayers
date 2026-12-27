@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misi Bomba: Selamatkan Kucing!</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
+  .wrap{max-width:1000px;margin:auto}
+  h1{margin:0 0 6px;text-align:center;color:#c62828;font-size:clamp(23px,4vw,34px)}
+  .sub{text-align:center;margin:0 0 18px;color:#526078}
+  .panel{background:white;border-radius:18px;padding:16px;box-shadow:0 5px 22px #18233a12}
+  svg{width:100%;height:auto;display:block;background:#eaf5ff;border-radius:14px}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+  .control{background:#f7f9fc;border-radius:12px;padding:14px}
+  .control label{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:10px}
+  input[type=range]{width:100%;accent-color:#d32f2f}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .stat{background:#fff4f2;border:1px solid #ffe0dc;border-radius:12px;padding:12px;text-align:center}
+  .stat span{display:block;color:#657086;font-size:13px;margin-bottom:5px}
+  .stat strong{font-size:21px;color:#b42318}
+  .hint{margin:14px 2px 0;color:#526078;font-size:14px;line-height:1.5}
+  button{display:block;margin:14px auto 0;border:0;border-radius:999px;background:#c62828;color:white;padding:10px 22px;font-weight:700;cursor:pointer}
+  @media(max-width:620px){body{padding:12px}.controls{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:9px 4px}.stat strong{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚒 Misi Bomba: Selamatkan Kucing!</h1>
+  <p class="sub">Bantu anggota bomba memilih kedudukan tangga yang sesuai untuk mencapai tingkap.</p>
+  <div class="panel">
+    <svg id="scene" viewBox="0 0 800 470" role="img" aria-label="Anggota bomba memanjat tangga untuk menyelamatkan kucing di tingkap rumah">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dff1ff"/><stop offset="1" stop-color="#f7fbff"/></linearGradient>
+      </defs>
+      <rect width="800" height="470" fill="url(#sky)"/>
+      <circle cx="105" cy="75" r="30" fill="#ffd76a"/>
+      <path d="M0 390 Q150 365 300 390 T600 385 T800 390 V470 H0Z" fill="#8bcf83"/>
+      <!-- house -->
+      <rect x="555" y="90" width="245" height="300" fill="#f5c98d" stroke="#9a6038" stroke-width="4"/>
+      <path d="M535 95 L675 22 L815 95Z" fill="#b84a3c" stroke="#87372f" stroke-width="4"/>
+      <rect x="615" y="260" width="82" height="130" rx="4" fill="#8b5a3c" stroke="#75452f" stroke-width="4"/>
+      <circle cx="682" cy="326" r="5" fill="#f8d56b"/>
+      <!-- window -->
+      <rect x="585" y="142" width="145" height="112" rx="5" fill="#fff" stroke="#75452f" stroke-width="8"/>
+      <rect x="593" y="150" width="129" height="96" fill="#9bd8f2"/>
+      <path d="M657.5 150 V246 M593 198 H722" stroke="#fff" stroke-width="7"/>
+      <text x="657" y="132" text-anchor="middle" font-size="17" font-weight="bold" fill="#70452f">TINGKAP</text>
+      <!-- cat at window -->
+      <g transform="translate(664 205)">
+        <ellipse cx="0" cy="18" rx="22" ry="15" fill="#f5a623"/>
+        <circle cx="-2" cy="0" r="16" fill="#f5a623"/>
+        <path d="M-14 -10 L-12 -27 L-2 -14 M5 -14 L17 -27 L17 -8" fill="#f5a623" stroke="#c77a12" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="-8" cy="-1" r="2" fill="#333"/><circle cx="5" cy="-1" r="2" fill="#333"/>
+        <path d="M-3 5 Q0 8 3 5 M-20 6 L-31 3 M-19 11 L-31 13 M16 6 L28 3" fill="none" stroke="#70452f" stroke-width="1.6"/>
+      </g>
+      <text x="666" y="276" text-anchor="middle" font-size="15" font-weight="bold" fill="#9b4d12">Tolong!</text>
+      <!-- wall edge and ground -->
+      <path d="M0 390 H800" stroke="#4f8c48" stroke-width="5"/>
+      <path id="heightLine" d="" stroke="#e14b3b" stroke-width="2.5" stroke-dasharray="7 6"/>
+      <text id="heightLabel" x="0" y="0" font-size="15" font-weight="bold" fill="#c62828"></text>
+      <!-- ladder and firefighter are drawn dynamically -->
+      <g id="ladder"></g>
+      <g id="firefighter"></g>
+      <text x="25" y="35" font-size="15" fill="#40536b">Panjang tangga dan sudut boleh diubah di bawah.</text>
+    </svg>
+
+    <div class="controls">
+      <div class="control">
+        <label for="angle">Sudut tangga <strong><span id="angleVal">55</span>°</strong></label>
+        <input id="angle" type="range" min="25" max="75" value="55">
+      </div>
+      <div class="control">
+        <label for="length">Panjang tangga <strong><span id="lengthVal">8.0</span> m</strong></label>
+        <input id="length" type="range" min="5" max="10" step="0.5" value="8">
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>Sudut</span><strong id="angleStat">55°</strong></div>
+      <div class="stat"><span>Panjang tangga</span><strong id="lengthStat">8.0 m</strong></div>
+      <div class="stat"><span>Ketinggian dicapai</span><strong id="heightStat">6.55 m</strong></div>
+    </div>
+    <p class="hint">💡 Cuba ubah sudut tangga. Apa yang berlaku kepada ketinggian yang boleh dicapai oleh anggota bomba? Hubungkan panjang tangga, sudut dan ketinggian menggunakan nisbah sinus.</p>
+    <button id="reset">Tetapkan semula</button>
+  </div>
+</div>
+<script>
+const angleInput=document.getElementById('angle');
+const lengthInput=document.getElementById('length');
+const ladder=document.getElementById('ladder');
+const firefighter=document.getElementById('firefighter');
+const heightLine=document.getElementById('heightLine');
+const heightLabel=document.getElementById('heightLabel');
+const groundY=390, wallX=555, scale=29;
+function update(){
+  const a=Number(angleInput.value), L=Number(lengthInput.value);
+  const r=a*Math.PI/180, h=L*Math.sin(r), run=L*Math.cos(r);
+  const topX=wallX, topY=groundY-h*scale, footX=wallX-run*scale, footY=groundY;
+  document.getElementById('angleVal').textContent=a;
+  document.getElementById('lengthVal').textContent=L.toFixed(1);
+  document.getElementById('angleStat').textContent=a+'°';
+  document.getElementById('lengthStat').textContent=L.toFixed(1)+' m';
+  document.getElementById('heightStat').textContent=h.toFixed(2)+' m';
+
+  // ladder rails and rungs
+  const dx=topX-footX, dy=topY-footY, len=Math.hypot(dx,dy);
+  const nx=-dy/len*7, ny=dx/len*7;
+  let s=`<line x1="${footX+nx}" y1="${footY+ny}" x2="${topX+nx}" y2="${topY+ny}" stroke="#5b6574" stroke-width="7" stroke-linecap="round"/>
+         <line x1="${footX-nx}" y1="${footY-ny}" x2="${topX-nx}" y2="${topY-ny}" stroke="#5b6574" stroke-width="7" stroke-linecap="round"/>`;
+  for(let t=0.08;t<0.98;t+=0.105){
+    const x=footX+dx*t, y=footY+dy*t;
+    s+=`<line x1="${x+nx}" y1="${y+ny}" x2="${x-nx}" y2="${y-ny}" stroke="#87919e" stroke-width="4"/>`;
+  }
+  s+=`<circle cx="${footX}" cy="${footY}" r="7" fill="#333"/>`;
+  ladder.innerHTML=s;
+
+  // firefighter stands upright with feet on a rung, around 72% up the ladder
+  const t=0.70, fx=footX+dx*t, fy=footY+dy*t;
+  firefighter.innerHTML=`
+    <g transform="translate(${fx} ${fy})">
+      <ellipse cx="0" cy="2" rx="16" ry="5" fill="#000" opacity=".12"/>
+      <path d="M-5 -3 L-11 -28 L-19 -17 M-5 -3 L5 -28 L13 -17" fill="none" stroke="#26364a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-8 -31 L8 -31 L11 -58 L-10 -58Z" fill="#e53935" stroke="#9f211e" stroke-width="2"/>
+      <path d="M-9 -48 H10" stroke="#ffd54f" stroke-width="5"/>
+      <path d="M-8 -54 L-20 -39 M8 -54 L18 -43" stroke="#e53935" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="0" cy="-69" r="11" fill="#f1bd91" stroke="#9b6547" stroke-width="1.5"/>
+      <path d="M-12 -72 Q0 -91 13 -72 L10 -66 H-10Z" fill="#f5b82e" stroke="#a97816" stroke-width="2"/>
+      <path d="M-10 -61 Q0 -55 10 -61" stroke="#26364a" stroke-width="2" fill="none"/>
+    </g>`;
+  heightLine.setAttribute('d',`M${topX+13} ${groundY} V${topY}`);
+  heightLabel.setAttribute('x',topX+20);
+  heightLabel.setAttribute('y',(groundY+topY)/2);
+  heightLabel.textContent=h.toFixed(2)+' m';
+}
+angleInput.addEventListener('input',update);
+lengthInput.addEventListener('input',update);
+document.getElementById('reset').addEventListener('click',()=>{
+  angleInput.value=55; lengthInput.value=8; update();
+});
+update();
+</script>
+</body>
+</html>
